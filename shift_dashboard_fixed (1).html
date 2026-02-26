@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لوحة إدارة النوبات</title>
+</head>
+<body style="font-family:Segoe UI,Tahoma,sans-serif;background:#080c18;color:#e2e8f0;margin:0;padding:20px;direction:rtl">
+<div id="app" style="max-width:1200px;margin:0 auto"></div>
+<div id="reportModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:1000;justify-content:center;align-items:center;padding:20px">
+<div style="background:#111827;border-radius:20px;padding:28px;max-width:700px;width:100%;max-height:85vh;display:flex;flex-direction:column;border:1px solid #1e2845" onclick="event.stopPropagation()">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h2 id="modalTitle" style="font-size:18px;font-weight:800;color:#f1f5f9;margin:0"></h2><div><button onclick="copyTxt()" id="modalCopyBtn" style="padding:8px 20px;border-radius:10px;border:none;cursor:pointer;font-size:13px;font-weight:700;background:#3b82f6;color:#fff;font-family:inherit;margin-left:8px">📋 نسخ</button><button onclick="closeM()" style="padding:8px 16px;border-radius:10px;border:1px solid #374151;background:transparent;color:#9ca3af;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">✕</button></div></div>
+<textarea id="modalTxt" readonly style="flex:1;background:#0d1117;color:#c9d1d9;border:1px solid #1e2845;border-radius:12px;padding:16px;font-size:12px;font-family:monospace;resize:none;direction:rtl;line-height:1.8;min-height:300px"></textarea>
+</div></div>
+<div id="printArea" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:2000;overflow-y:auto;padding:20px;justify-content:center;align-items:flex-start">
+<div id="printContent" style="background:#fff;color:#111;border-radius:12px;padding:40px;max-width:700px;width:100%;margin:auto;direction:rtl;font-family:Segoe UI,Tahoma,sans-serif"></div>
+</div>
+<script>
+// DATA
+var D=[
+{id:1,n:"مشاري النجاشي",r:"الرياض",h:6,s:"05:00",st:12,w:-15,sn:"الالتزام بالسياسات والأنظمة",wn:"تجاوز ودمج الأسئلة"},
+{id:2,n:"عبدالله سلطان السلطان",r:"حائل",h:8,s:"13:00",st:12,w:-15,sn:"الوضوح والاحترافية في طرح الأسئلة",wn:"مخالفة السياسات والتعليمات"},
+{id:3,n:"محمد سعد مشبب الاحمري",r:"القصيم",h:6,s:"21:00",st:10,w:-10,sn:"مهارات التواصل الصوتي",wn:"ضعف استخدام أدوات التشخيص"},
+{id:4,n:"سلطان صالح الزهراني",r:"الرياض",h:6,s:"03:00",st:10,w:-10,sn:"كفاءة إدارة المكالمات",wn:"أخطاء إدخال البيانات"},
+{id:5,n:"حماد حميد حماد العتيبي",r:"الرياض",h:6,s:"09:00",st:10,w:-8,sn:"الدقة في البيانات والمعلومات",wn:"مشكلات في التواصل اللفظي"},
+{id:6,n:"سلطان خالد غازي الحربي",r:"الرياض",h:6,s:"14:00",st:10,w:-8,sn:"جودة العبارات الافتتاحية",wn:"قصور في العبارات الافتتاحية"},
+{id:7,n:"يزيد عبدالرحمن العضياني",r:"الرياض",h:6,s:"05:00",st:8,w:-6,sn:"تقديم التعليمات بوضوح",wn:"ضعف التركيز في التفاصيل"},
+{id:8,n:"تركي ابراهيم عسيري",r:"الرياض",h:6,s:"17:00",st:8,w:-6,sn:"سرعة الاستجابة المتوازنة",wn:"إهمال تعليمات ما بعد الإرسال"},
+{id:9,n:"رائد فهد عيسى العنزي",r:"حائل",h:6,s:"15:00",st:8,w:-6,sn:"الدعم النفسي للمبلغ",wn:"مشكلات في التعامل مع المسارات"},
+{id:10,n:"محمد عيسى محمد خرعان",r:"حائل",h:6,s:"09:00",st:6,w:-6,sn:"التأكد من الفهم والإدراك",wn:"التعامل مع البلاغات والحالات"},
+{id:11,n:"عبدالاله غاوي محمد قنش",r:"القصيم",h:6,s:"03:00",st:6,w:-10,sn:"التعامل مع الأطراف الثالثة",wn:"القصور في الفحص النوعي"},
+{id:12,n:"سلطان سلمان العتيبي",r:"الرياض",h:10,s:"05:00",st:null,w:null,sn:"",wn:""},
+{id:13,n:"عادل فهد علي العنزي",r:"الرياض",h:6,s:"14:00",st:null,w:null,sn:"",wn:""},
+{id:14,n:"ركاد محمد صالح الشيباني",r:"حائل",h:6,s:"21:00",st:null,w:null,sn:"",wn:""},
+{id:15,n:"تركي علي عويد العنزي",r:"القصيم",h:6,s:"09:00",st:null,w:null,sn:"",wn:""},
+{id:16,n:"خليف محمد خليف العنزي",r:"الرياض",h:10,s:"05:00",st:null,w:null,sn:"",wn:""},
+{id:17,n:"عبدالعزيز صالح النعيمي",r:"حائل",h:6,s:"13:00",st:null,w:null,sn:"",wn:""},
+{id:18,n:"سلمان منصور عياد المطيري",r:"الرياض",h:6,s:"17:00",st:null,w:null,sn:"",wn:""},
+{id:19,n:"سلطان عبدالعزيز الرشيدي",r:"الرياض",h:10,s:"05:00",st:null,w:null,sn:"",wn:""},
+{id:20,n:"منيرة التركي",r:"الرياض",h:6,s:"09:00",st:null,w:null,sn:"",wn:""},
+{id:21,n:"محمد عبدالله الشهري",r:"القصيم",h:6,s:"15:00",st:null,w:null,sn:"",wn:""},
+{id:22,n:"سلطان عزو دبوس العنزي",r:"الرياض",h:6,s:"03:00",st:null,w:null,sn:"",wn:""},
+{id:23,n:"عبدالعزيز مبشر الشهري",r:"حائل",h:6,s:"21:00",st:null,w:null,sn:"",wn:""},
+{id:24,n:"سامي عبدالرحمن المطيري",r:"الرياض",h:10,s:"05:00",st:null,w:null,sn:"",wn:""},
+{id:25,n:"سعود مسلط المطيري",r:"الرياض",h:6,s:"14:00",st:null,w:null,sn:"",wn:""},
+{id:26,n:"الجوهره فرج العنزي",r:"حائل",h:6,s:"09:00",st:null,w:null,sn:"",wn:""},
+{id:27,n:"الريم محمد المقيطيب",r:"القصيم",h:6,s:"13:00",st:null,w:null,sn:"",wn:""},
+{id:28,n:"ملاك محمد السميحان",r:"الرياض",h:6,s:"17:00",st:null,w:null,sn:"",wn:""},
+{id:29,n:"لمياء احمد الزهراني",r:"الرياض",h:10,s:"05:00",st:null,w:null,sn:"",wn:""},
+{id:30,n:"عبدالمحسن خالد باجري",r:"حائل",h:6,s:"15:00",st:null,w:null,sn:"",wn:""},
+{id:31,n:"جهاد احمد المكراني",r:"القصيم",h:6,s:"03:00",st:null,w:null,sn:"",wn:""},
+{id:32,n:"محمد نايف السكران",r:"الرياض",h:6,s:"09:00",st:null,w:null,sn:"",wn:""},
+{id:33,n:"عبدالعزيز متعب العنزي",r:"حائل",h:6,s:"21:00",st:null,w:null,sn:"",wn:""},
+{id:34,n:"محمد عبدالعزيز الخرعان",r:"الرياض",h:10,s:"05:00",st:null,w:null,sn:"",wn:""},
+{id:35,n:"منصور تركي العتيبي",r:"القصيم",h:6,s:"14:00",st:null,w:null,sn:"",wn:""},
+{id:36,n:"عبدالرحمن سعيد الزهراني",r:"الرياض",h:6,s:"17:00",st:null,w:null,sn:"",wn:""},
+{id:37,n:"محمد عبدالعزيز غدير",r:"حائل",h:6,s:"13:00",st:null,w:null,sn:"",wn:""},
+{id:38,n:"يزيد ظافر العمري",r:"الرياض",h:6,s:"03:00",st:null,w:null,sn:"",wn:""},
+{id:39,n:"سلطان منزل العنزي",r:"القصيم",h:6,s:"09:00",st:null,w:null,sn:"",wn:""},
+{id:40,n:"هيفاء إبراهيم السواجي",r:"حائل",h:6,s:"15:00",st:null,w:null,sn:"",wn:""},
+{id:41,n:"افنان عايض القحطاني",r:"الرياض",h:6,s:"21:00",st:null,w:null,sn:"",wn:""},
+{id:42,n:"اريج بندر البلوي",r:"القصيم",h:10,s:"05:00",st:null,w:null,sn:"",wn:""},
+{id:43,n:"صفاء محمد إبراهيم",r:"حائل",h:6,s:"14:00",st:null,w:null,sn:"",wn:""},
+{id:44,n:"عادل عبدالرحمن الشهري",r:"الرياض",h:6,s:"09:00",st:null,w:null,sn:"",wn:""},
+{id:45,n:"علي محمد الزهراني",r:"حائل",h:6,s:"17:00",st:null,w:null,sn:"",wn:""},
+{id:46,n:"وائل متعب أبا الخيل",r:"القصيم",h:6,s:"03:00",st:null,w:null,sn:"",wn:""},
+{id:47,n:"تركي جايز المطيري",r:"الرياض",h:10,s:"05:00",st:null,w:null,sn:"",wn:""},
+{id:48,n:"عبدالله مسفر الاحمري",r:"حائل",h:6,s:"13:00",st:null,w:null,sn:"",wn:""},
+{id:49,n:"حسام علي شبرقي",r:"الرياض",h:6,s:"21:00",st:null,w:null,sn:"",wn:""},
+{id:50,n:"نايف علي الميموني",r:"القصيم",h:6,s:"15:00",st:null,w:null,sn:"",wn:""},
+{id:51,n:"عبدالمحسن فرحان العنزي",r:"الرياض",h:6,s:"14:00",st:null,w:null,sn:"",wn:""},
+{id:52,n:"سعيد علي القرني",r:"حائل",h:6,s:"09:00",st:null,w:null,sn:"",wn:""},
+{id:53,n:"مشعل مطلق العتيبي",r:"القصيم",h:6,s:"03:00",st:null,w:null,sn:"",wn:""},
+{id:54,n:"عبدالله مطر العنزي",r:"الرياض",h:6,s:"17:00",st:null,w:null,sn:"",wn:""},
+{id:55,n:"احمد القحطاني",r:"حائل",h:10,s:"05:00",st:null,w:null,sn:"",wn:""},
+{id:56,n:"سيف العتيبي",r:"الرياض",h:6,s:"21:00",st:null,w:null,sn:"",wn:""},
+{id:57,n:"بندر خلف السهلي",r:"القصيم",h:6,s:"09:00",st:null,w:null,sn:"",wn:""},
+{id:58,n:"أحلام العنزي",r:"حائل",h:6,s:"14:00",st:null,w:null,sn:"",wn:""},
+{id:59,n:"حوريه خوج",r:"الرياض",h:6,s:"15:00",st:null,w:null,sn:"",wn:""},
+{id:60,n:"جمال العنزي",r:"القصيم",h:6,s:"13:00",st:null,w:null,sn:"",wn:""},
+{id:61,n:"جواهر الشلوي",r:"حائل",h:6,s:"17:00",st:null,w:null,sn:"",wn:""},
+{id:62,n:"عبد الله العبودي",r:"الرياض",h:10,s:"05:00",st:null,w:null,sn:"",wn:""},
+{id:63,n:"سعيد بن سعيد",r:"القصيم",h:6,s:"03:00",st:null,w:null,sn:"",wn:""},
+{id:64,n:"باسل الغامدي",r:"حائل",h:6,s:"21:00",st:null,w:null,sn:"",wn:""}
+];
+
+var cT="overview",cR="الكل",bal={riyadh:0,hail:0,qassim:0},notes="";
+var tN={overview:"النظرة العامة",shifts:"النوبات",eval:"التقييم",hourly:"التغطية",report:"تقرير موظف"};
+
+function dk(){var n=new Date();return n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")+"-"+String(n.getDate()).padStart(2,"0")}
+try{var x=localStorage.getItem("b_"+dk());if(x)bal=JSON.parse(x)}catch(e){}
+try{var x2=localStorage.getItem("n_"+dk());if(x2)notes=x2}catch(e){}
+
+function sB(){try{localStorage.setItem("b_"+dk(),JSON.stringify(bal))}catch(e){}}
+function sN(){try{localStorage.setItem("n_"+dk(),notes)}catch(e){}}
+function fm(h){return String(h).padStart(2,"0")+":00"}
+function et(e){return fm((parseInt(e.s)+e.h)%24)}
+function gf(){return cR==="الكل"?D:D.filter(function(e){return e.r===cR})}
+
+function ad(){
+  var n=new Date();
+  var dd=["الأحد","الإثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+  var mm=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+  return dd[n.getDay()]+"، "+n.getDate()+" "+mm[n.getMonth()]+" "+n.getFullYear();
+}
+
+function S(t,c){return '<div style="background:linear-gradient(135deg,#1a1f35,#0d1220);border-radius:16px;padding:22px 24px;border:1px solid '+c+'22;position:relative;overflow:hidden"><div style="font-size:13px;color:#8892b0;margin-bottom:6px">'+t[0]+'</div><div style="font-size:32px;font-weight:800;color:'+c+';letter-spacing:-1px">'+t[1]+'</div>'+(t[2]?'<div style="font-size:11px;color:#5a6380;margin-top:4px">'+t[2]+'</div>':'')+'<div style="position:absolute;top:18px;left:18px;font-size:22px;opacity:.2">'+t[3]+'</div></div>'}
+
+function B(title,data,color){
+  var mx=1;for(var i=0;i<data.length;i++){if(data[i][1]>mx)mx=data[i][1]}
+  var h='<div style="background:linear-gradient(135deg,#1a1f35,#0d1220);border-radius:16px;padding:24px;border:1px solid #1e2845"><div style="font-size:15px;font-weight:700;color:#e2e8f0;margin-bottom:18px">'+title+'</div>';
+  for(var i=0;i<data.length;i++){
+    var w=(data[i][1]/mx)*100;
+    h+='<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><div style="width:50px;font-size:12px;color:#8892b0;text-align:center;flex-shrink:0">'+data[i][0]+'</div><div style="flex:1;height:22px;background:#0d1220;border-radius:6px;overflow:hidden;position:relative"><div style="width:'+w+'%;height:100%;background:linear-gradient(90deg,'+color+','+color+'88);border-radius:6px;'+(data[i][1]>0?'min-width:20px':'')+'"></div><span style="position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:11px;font-weight:700;color:#e2e8f0">'+data[i][1]+'</span></div></div>';
+  }
+  return h+'</div>';
+}
+
+function render(){
+  var L=gf();
+  var rc=function(r){return D.filter(function(e){return e.r===r}).length};
+
+  // Header
+  var h='<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px;flex-wrap:wrap;gap:12px">';
+  h+='<div><h1 style="font-size:24px;font-weight:800;color:#f1f5f9;margin:0">لوحة إدارة النوبات</h1><div style="font-size:13px;color:#64748b;margin-top:4px">'+ad()+'</div></div>';
+  h+='<div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end">';
+  h+='<div style="display:flex;gap:8px"><button onclick="exC()" style="padding:8px 18px;border-radius:10px;border:1px solid #10b98144;background:linear-gradient(135deg,#10b98122,#0d122088);color:#10b981;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">📥 سحب تقرير</button><button onclick="exA()" style="padding:8px 18px;border-radius:10px;border:1px solid #3b82f644;background:linear-gradient(135deg,#3b82f622,#0d122088);color:#3b82f6;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">📦 سحب الكل</button></div>';
+  h+='<div style="display:flex;gap:6px">';
+  var regs=["الكل","الرياض","حائل","القصيم"];
+  for(var i=0;i<regs.length;i++){h+='<button onclick="cR=\''+regs[i]+'\';render()" style="padding:6px 16px;border-radius:20px;border:none;cursor:pointer;font-size:12px;font-weight:600;font-family:inherit;background:'+(cR===regs[i]?'#3b82f6':'#1a1f35')+';color:'+(cR===regs[i]?'#fff':'#8892b0')+'">'+regs[i]+'</button>'}
+  h+='</div></div></div>';
+
+  // Tabs
+  h+='<div style="display:flex;gap:4px;margin-bottom:20px;border-bottom:1px solid #1e2845;padding-bottom:2px;flex-wrap:wrap">';
+  var tabs=[["overview","نظرة عامة"],["shifts","جدول النوبات"],["eval","التقييم"],["hourly","التغطية بالساعة"],["report","📄 تقرير موظف"]];
+  for(var i=0;i<tabs.length;i++){h+='<button onclick="cT=\''+tabs[i][0]+'\';render()" style="padding:8px 16px;border:none;cursor:pointer;font-size:13px;font-weight:600;border-radius:8px 8px 0 0;font-family:inherit;background:'+(cT===tabs[i][0]?'#1a1f35':'transparent')+';color:'+(cT===tabs[i][0]?'#3b82f6':'#5a6380')+';border-bottom:2px solid '+(cT===tabs[i][0]?'#3b82f6':'transparent')+'">'+tabs[i][1]+'</button>'}
+  h+='</div>';
+
+  // OVERVIEW
+  if(cT==="overview"){
+    var tot=bal.riyadh+bal.hail+bal.qassim;
+    h+='<div style="background:linear-gradient(135deg,#1a1f35,#0d1220);border-radius:16px;padding:24px;border:1px solid #f59e0b33;margin-bottom:20px"><div style="font-size:15px;font-weight:700;color:#f59e0b;margin-bottom:18px">📊 بلاغات اليوم</div>';
+    h+='<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:10px">';
+    h+='<div style="background:linear-gradient(135deg,#1a1f35,#0d1220);border-radius:16px;padding:18px;text-align:center;border:1px solid #10b98133"><div style="font-size:12px;color:#8892b0;margin-bottom:8px">🏙️ الرياض</div><input type="number" min="0" value="'+bal.riyadh+'" oninput="uB(\'riyadh\',this.value)" style="width:100%;background:#0d1117;border:1px solid #1e2845;border-radius:10px;padding:10px;font-size:26px;font-weight:800;color:#e2e8f0;text-align:center;font-family:inherit;outline:none"></div>';
+    h+='<div style="background:linear-gradient(135deg,#1a1f35,#0d1220);border-radius:16px;padding:18px;text-align:center;border:1px solid #f59e0b33"><div style="font-size:12px;color:#8892b0;margin-bottom:8px">🌄 حائل</div><input type="number" min="0" value="'+bal.hail+'" oninput="uB(\'hail\',this.value)" style="width:100%;background:#0d1117;border:1px solid #1e2845;border-radius:10px;padding:10px;font-size:26px;font-weight:800;color:#e2e8f0;text-align:center;font-family:inherit;outline:none"></div>';
+    h+='<div style="background:linear-gradient(135deg,#1a1f35,#0d1220);border-radius:16px;padding:18px;text-align:center;border:1px solid #8b5cf633"><div style="font-size:12px;color:#8892b0;margin-bottom:8px">🏛️ القصيم</div><input type="number" min="0" value="'+bal.qassim+'" oninput="uB(\'qassim\',this.value)" style="width:100%;background:#0d1117;border:1px solid #1e2845;border-radius:10px;padding:10px;font-size:26px;font-weight:800;color:#e2e8f0;text-align:center;font-family:inherit;outline:none"></div>';
+    h+='<div style="background:linear-gradient(135deg,#1a1f35,#0d1220);border-radius:16px;padding:18px;text-align:center;border:1px solid #f59e0b33"><div style="font-size:12px;color:#f59e0b;margin-bottom:6px">📈 الإجمالي</div><div id="btot" style="font-size:34px;font-weight:800;color:#f59e0b">'+tot+'</div></div>';
+    h+='</div><div id="bsm" style="font-size:11px;color:#10b981;text-align:center;min-height:16px"></div></div>';
+
+    // Notes
+    h+='<div style="background:linear-gradient(135deg,#1a1f35,#0d1220);border-radius:16px;padding:24px;border:1px solid #8b5cf633;margin-bottom:20px"><div style="font-size:15px;font-weight:700;color:#8b5cf6;margin-bottom:18px">📝 ملاحظات تشغيلية</div>';
+    h+='<textarea oninput="uN(this.value)" placeholder="اكتب ملاحظات اليوم هنا..." style="background:#0d1117;border:1px solid #1e2845;border-radius:12px;padding:14px;font-size:13px;color:#e2e8f0;font-family:inherit;width:100%;min-height:100px;resize:vertical;outline:none;direction:rtl;line-height:1.8;box-sizing:border-box">'+notes+'</textarea>';
+    h+='<div id="nsm" style="font-size:11px;color:#10b981;text-align:center;min-height:16px;margin-top:6px"></div></div>';
+
+    // Stats
+    h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:24px">';
+    h+=S(["إجمالي الموظفين",D.length,"","👥"],"#3b82f6");
+    h+=S(["موظفي الرياض",rc("الرياض"),"","🏙️"],"#10b981");
+    h+=S(["موظفي حائل",rc("حائل"),"","🌄"],"#f59e0b");
+    h+=S(["موظفي القصيم",rc("القصيم"),"","🏛️"],"#8b5cf6");
+    h+=S(["نوبة 6 ساعات",L.filter(function(e){return e.h<10}).length,"","⏰"],"#06b6d4");
+    h+=S(["نوبة 10 ساعات",L.filter(function(e){return e.h>=10}).length,"","🔄"],"#f43f5e");
+    h+='</div>';
+
+    // Charts
+    var arr={},dep={};
+    for(var i=0;i<L.length;i++){var e=L[i];if(!arr[e.s])arr[e.s]=[];arr[e.s].push(e);var t=et(e);if(!dep[t])dep[t]=[];dep[t].push(e)}
+    var aKeys=Object.keys(arr).sort(function(a,b){return parseInt(a)-parseInt(b)});
+    var dKeys=Object.keys(dep).sort(function(a,b){return parseInt(a)-parseInt(b)});
+    var aData=[];for(var i=0;i<aKeys.length;i++)aData.push([aKeys[i],arr[aKeys[i]].length]);
+    var dData=[];for(var i=0;i<dKeys.length;i++)dData.push([dKeys[i],dep[dKeys[i]].length]);
+    h+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">';
+    h+=B("القادمين بالساعة",aData,"#3b82f6");
+    h+=B("المنصرفين بالساعة",dData,"#f59e0b");
+    h+='</div>';
+  }
+
+  // SHIFTS
+  if(cT==="shifts"){
+    h+='<div style="background:linear-gradient(135deg,#1a1f35,#0d1220);border-radius:16px;padding:24px;border:1px solid #1e2845;margin-bottom:20px"><div style="font-size:15px;font-weight:700;color:#e2e8f0;margin-bottom:16px">جدول الحضور والانصراف</div><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="border-bottom:2px solid #1e2845"><th style="padding:10px 8px;color:#8892b0;font-weight:600;text-align:right">الساعة</th><th style="padding:10px 8px;color:#8892b0;font-weight:600;text-align:right">قادمين</th><th style="padding:10px 8px;color:#8892b0;font-weight:600;text-align:right">الأسماء</th><th style="padding:10px 8px;color:#8892b0;font-weight:600;text-align:right">منصرفين</th><th style="padding:10px 8px;color:#8892b0;font-weight:600;text-align:right">الأسماء</th></tr></thead><tbody>';
+    for(var hh=0;hh<24;hh++){
+      var hs=fm(hh);
+      var ar=L.filter(function(e){return e.s===hs});
+      var dp=L.filter(function(e){return et(e)===hs});
+      if(ar.length||dp.length){
+        h+='<tr style="border-bottom:1px solid #1e284533"><td style="padding:10px 8px;font-weight:700;color:#3b82f6">'+hs+'</td><td style="padding:10px 8px"><span style="background:#10b98122;color:#10b981;padding:2px 10px;border-radius:12px;font-weight:700">'+ar.length+'</span></td><td style="padding:10px 8px;color:#94a3b8">'+(ar.map(function(e){return e.n}).join(" ، ")||"—")+'</td><td style="padding:10px 8px"><span style="background:#f59e0b22;color:#f59e0b;padding:2px 10px;border-radius:12px;font-weight:700">'+dp.length+'</span></td><td style="padding:10px 8px;color:#94a3b8">'+(dp.map(function(e){return e.n}).join(" ، ")||"—")+'</td></tr>';
+      }
+    }
+    h+='</tbody></table></div></div>';
+  }
+
+  // EVAL
+  if(cT==="eval"){
+    var ev=D.filter(function(e){return e.st!==null&&e.w!==null});
+    var so=ev.slice().sort(function(a,b){return(b.st+b.w)-(a.st+a.w)});
+    function ec(e,rk,best){var sc=e.st+e.w;var bg=best?"#0b2a1a":"#2a0b0b";var bd=best?"#10b981":"#ef4444";return '<div style="background:linear-gradient(135deg,'+bg+',#0d1220);border-radius:12px;padding:14px 18px;border:1px solid '+bd+'33;display:flex;align-items:center;gap:14px;margin-bottom:10px"><div style="width:36px;height:36px;border-radius:50%;background:'+bd+'22;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;color:'+bd+';flex-shrink:0">'+rk+'</div><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:700;color:#e2e8f0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+e.n+'</div><div style="font-size:11px;color:#8892b0;margin-top:2px">'+(e.sn||e.wn||"—")+'</div></div><div style="text-align:center;flex-shrink:0"><div style="font-size:18px;font-weight:800;color:'+bd+'">'+sc+'</div><div style="font-size:9px;background:'+bd+'22;color:'+bd+';padding:2px 8px;border-radius:20px;margin-top:2px;display:inline-block">'+(best?"متميز":"يحتاج تطوير")+'</div></div></div>'}
+    h+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px"><div><div style="font-size:15px;font-weight:700;color:#10b981;margin-bottom:12px">⭐ أفضل 4</div>';
+    for(var i=0;i<Math.min(4,so.length);i++)h+=ec(so[i],i+1,true);
+    h+='</div><div><div style="font-size:15px;font-weight:700;color:#ef4444;margin-bottom:12px">📋 أقل 4</div>';
+    var bot=so.slice(-4).reverse();for(var i=0;i<bot.length;i++)h+=ec(bot[i],so.length-3+i,false);
+    h+='</div></div>';
+    h+=B("مقارنة الأداء",so.map(function(e){return[e.n.split(" ").slice(0,2).join(" "),Math.max(0,e.st+e.w)]}),"#8b5cf6");
+  }
+
+  // HOURLY
+  if(cT==="hourly"){
+    var cv=[];for(var i=0;i<24;i++)cv.push({hour:i,count:0});
+    for(var i=0;i<L.length;i++){var ss=parseInt(L[i].s);for(var j=0;j<L[i].h;j++)cv[(ss+j)%24].count++}
+    h+=B("التغطية بالساعة",cv.map(function(x){return[fm(x.hour),x.count]}),"#06b6d4");
+    var mx=1;for(var i=0;i<cv.length;i++){if(cv[i].count>mx)mx=cv[i].count}
+    h+='<div style="background:linear-gradient(135deg,#1a1f35,#0d1220);border-radius:16px;padding:24px;border:1px solid #1e2845;margin-top:20px"><div style="font-size:15px;font-weight:700;color:#e2e8f0;margin-bottom:14px">خريطة التغطية</div><div style="display:grid;grid-template-columns:repeat(12,1fr);gap:6px">';
+    for(var i=0;i<cv.length;i++){var ii=cv[i].count>0?Math.min(cv[i].count/mx,1):0;var bg2=cv[i].count===0?"#1a0a0a":"rgba(6,182,212,"+(0.1+ii*0.6).toFixed(2)+")";h+='<div style="background:'+bg2+';border-radius:8px;padding:8px 4px;text-align:center;border:'+(cv[i].count===0?"1px solid #f43f5e33":"1px solid #06b6d422")+'"><div style="font-size:10px;color:#8892b0">'+fm(cv[i].hour)+'</div><div style="font-size:18px;font-weight:800;color:'+(cv[i].count===0?"#f43f5e":"#06b6d4")+'">'+cv[i].count+'</div></div>'}
+    h+='</div></div>';
+  }
+
+  // REPORT
+  if(cT==="report"){
+    var opts='<option value="">— اختر موظف —</option>';
+    for(var i=0;i<D.length;i++)opts+='<option value="'+D[i].id+'">'+D[i].n+' — '+D[i].r+'</option>';
+    h+='<div style="background:linear-gradient(135deg,#1a1f35,#0d1220);border-radius:16px;padding:24px;border:1px solid #3b82f633"><div style="font-size:15px;font-weight:700;color:#3b82f6;margin-bottom:18px">📄 تقرير تقييم موظف</div>';
+    h+='<div style="margin-bottom:16px"><div style="font-size:12px;color:#8892b0;margin-bottom:8px">اختر الموظف:</div><select id="empsel" onchange="prevEmp()" style="background:#0d1117;border:1px solid #1e2845;border-radius:10px;padding:10px 14px;font-size:14px;color:#e2e8f0;font-family:inherit;width:100%;outline:none;cursor:pointer">'+opts+'</select></div>';
+    h+='<div id="empPrev"></div></div>';
+  }
+
+  document.getElementById("app").innerHTML=h;
+}
+
+function uB(k,v){bal[k]=parseInt(v)||0;var el=document.getElementById("btot");if(el)el.textContent=bal.riyadh+bal.hail+bal.qassim;sB();var m=document.getElementById("bsm");if(m){m.textContent="✅ تم الحفظ";setTimeout(function(){m.textContent=""},2000)}}
+function uN(v){notes=v;sN();var m=document.getElementById("nsm");if(m){m.textContent="✅ تم الحفظ";setTimeout(function(){m.textContent=""},2000)}}
+
+function prevEmp(){
+  var sel=document.getElementById("empsel");
+  var id=parseInt(sel.value);
+  var el=document.getElementById("empPrev");
+  if(!id){el.innerHTML="";return}
+  var e=null;for(var i=0;i<D.length;i++){if(D[i].id===id){e=D[i];break}}
+  if(!e)return;
+  var has=e.st!==null;
+  var score=has?(e.st+e.w):null;
+  var ev=D.filter(function(x){return x.st!==null}).sort(function(a,b){return(b.st+b.w)-(a.st+a.w)});
+  var rank=0;for(var i=0;i<ev.length;i++){if(ev[i].id===e.id){rank=i+1;break}}
+  var sc2=score>0?"#10b981":score===0?"#f59e0b":"#ef4444";
+
+  var h2='<div style="background:#0d1117;border-radius:14px;padding:20px;border:1px solid #1e2845">';
+  h2+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px"><div><div style="font-size:18px;font-weight:800;color:#e2e8f0">'+e.n+'</div><div style="font-size:12px;color:#8892b0;margin-top:4px">'+e.r+' • '+e.h+' ساعات • '+e.s+' → '+et(e)+'</div></div>';
+  if(has){h2+='<div style="text-align:center"><div style="font-size:28px;font-weight:800;color:'+sc2+'">'+score+'</div><div style="font-size:10px;color:#8892b0">صافي النقاط</div></div>'}
+  else{h2+='<div style="padding:6px 14px;background:#f59e0b22;color:#f59e0b;border-radius:10px;font-size:12px;font-weight:700">لم يُقيّم بعد</div>'}
+  h2+='</div>';
+  if(has){
+    h2+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">';
+    h2+='<div style="background:#10b98111;border-radius:10px;padding:12px;border:1px solid #10b98122"><div style="font-size:11px;color:#10b981;font-weight:700;margin-bottom:4px">نقاط القوة (+'+e.st+')</div><div style="font-size:13px;color:#e2e8f0">'+(e.sn||"—")+'</div></div>';
+    h2+='<div style="background:#ef444411;border-radius:10px;padding:12px;border:1px solid #ef444422"><div style="font-size:11px;color:#ef4444;font-weight:700;margin-bottom:4px">نقاط الضعف ('+e.w+')</div><div style="font-size:13px;color:#e2e8f0">'+(e.wn||"—")+'</div></div></div>';
+    h2+='<div style="font-size:12px;color:#8892b0">الترتيب: <span style="color:#3b82f6;font-weight:700">'+rank+'</span> من '+ev.length+'</div>';
+  }
+  h2+='<button onclick="printEmp('+e.id+')" style="margin-top:16px;padding:10px 24px;border-radius:10px;border:none;background:#3b82f6;color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;width:100%">🖨️ طباعة التقرير PDF</button></div>';
+  el.innerHTML=h2;
+}
+
+function printEmp(id){
+  var e=null;for(var i=0;i<D.length;i++){if(D[i].id===id){e=D[i];break}}
+  if(!e)return;
+  var has=e.st!==null;
+  var score=has?(e.st+e.w):null;
+  var ev=D.filter(function(x){return x.st!==null}).sort(function(a,b){return(b.st+b.w)-(a.st+a.w)});
+  var rank=0;for(var i=0;i<ev.length;i++){if(ev[i].id===e.id){rank=i+1;break}}
+  var rating=score>=4?"ممتاز":score>=2?"جيد جداً":score>=0?"جيد":score>=-4?"مقبول":"يحتاج تطوير";
+  var rc=score>=2?"background:#d1fae5;color:#065f46":score>=0?"background:#e0e7ff;color:#3730a3":"background:#fee2e2;color:#991b1b";
+
+  var p='<div style="text-align:center;margin-bottom:24px;border-bottom:2px solid #e5e7eb;padding-bottom:16px"><h2 style="font-size:22px;font-weight:800;margin:0 0 4px;color:#111">تقرير تقييم أداء موظف</h2><div style="font-size:13px;color:#666">'+ad()+'</div></div>';
+  p+='<div style="margin-bottom:18px"><div style="font-size:11px;color:#888;letter-spacing:1px;font-weight:700;margin-bottom:6px">البيانات الأساسية</div>';
+  p+='<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee"><span style="color:#666">الاسم</span><span style="font-weight:700">'+e.n+'</span></div>';
+  p+='<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee"><span style="color:#666">المنطقة</span><span style="font-weight:700">'+e.r+'</span></div>';
+  p+='<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee"><span style="color:#666">ساعات العمل</span><span style="font-weight:700">'+e.h+' ساعات</span></div>';
+  p+='<div style="display:flex;justify-content:space-between;padding:8px 0"><span style="color:#666">الدوام</span><span style="font-weight:700">'+e.s+' → '+et(e)+'</span></div></div>';
+
+  if(has){
+    p+='<div style="margin-bottom:18px"><div style="font-size:11px;color:#888;letter-spacing:1px;font-weight:700;margin-bottom:6px">نتائج التقييم</div>';
+    p+='<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee"><span style="color:#666">التقييم</span><span style="display:inline-block;padding:4px 14px;border-radius:20px;font-size:12px;font-weight:700;'+rc+'">'+rating+'</span></div>';
+    p+='<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee"><span style="color:#666">صافي النقاط</span><span style="font-weight:700;color:'+(score>=0?"#065f46":"#991b1b")+'">'+score+'</span></div>';
+    p+='<div style="display:flex;justify-content:space-between;padding:8px 0"><span style="color:#666">الترتيب</span><span style="font-weight:700">'+rank+' من '+ev.length+'</span></div></div>';
+    p+='<div style="margin-bottom:18px"><div style="font-size:11px;color:#888;letter-spacing:1px;font-weight:700;margin-bottom:6px">نقاط القوة</div><div style="padding:10px 0"><span style="font-weight:700;color:#065f46">+'+e.st+'</span> — '+e.sn+'</div><div style="height:12px;background:#e5e7eb;border-radius:6px;overflow:hidden"><div style="width:'+(e.st/12*100)+'%;height:100%;background:#10b981;border-radius:6px"></div></div></div>';
+    p+='<div style="margin-bottom:18px"><div style="font-size:11px;color:#888;letter-spacing:1px;font-weight:700;margin-bottom:6px">نقاط الضعف</div><div style="padding:10px 0"><span style="font-weight:700;color:#991b1b">'+e.w+'</span> — '+e.wn+'</div><div style="height:12px;background:#e5e7eb;border-radius:6px;overflow:hidden"><div style="width:'+(Math.abs(e.w)/15*100)+'%;height:100%;background:#ef4444;border-radius:6px"></div></div></div>';
+    p+='<div style="margin-bottom:18px"><div style="font-size:11px;color:#888;letter-spacing:1px;font-weight:700;margin-bottom:6px">التوصيات</div><div style="padding:10px 0;color:#374151;line-height:1.8">'+(score>=2?"أداء متميز. يُوصى بتعزيز نقاط القوة.":score>=0?"أداء جيد. يُنصح بتحسين نقاط الضعف.":"يحتاج خطة تطوير لمعالجة نقاط الضعف.")+'</div></div>';
+  }else{
+    p+='<div style="padding:20px;text-align:center;color:#666">لم يتم تقييم هذا الموظف بعد</div>';
+  }
+  p+='<div style="margin-top:20px;padding-top:16px;border-top:1px solid #e5e7eb;display:flex;justify-content:space-between;font-size:11px;color:#9ca3af"><span>تقرير من لوحة إدارة النوبات</span><span>'+ad()+'</span></div>';
+  p+='<div style="display:flex;gap:8px;margin-top:20px;justify-content:center"><button onclick="window.print()" style="padding:10px 24px;border-radius:10px;border:none;background:#3b82f6;color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">🖨️ طباعة / حفظ PDF</button><button onclick="closePr()" style="padding:10px 24px;border-radius:10px;border:none;background:#e5e7eb;color:#374151;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">إغلاق</button></div>';
+
+  document.getElementById("printContent").innerHTML=p;
+  document.getElementById("printArea").style.display="flex";
+}
+function closePr(){document.getElementById("printArea").style.display="none"}
+
+// Export
+var T="\t";
+function gO(){var L=gf();var rc2=function(r){return D.filter(function(e){return e.r===r}).length};var arr={},dep2={};for(var i=0;i<L.length;i++){var e=L[i];if(!arr[e.s])arr[e.s]=[];arr[e.s].push(e);var t=et(e);if(!dep2[t])dep2[t]=[];dep2[t].push(e)}var aK=Object.keys(arr).sort(function(a,b){return parseInt(a)-parseInt(b)});var dK=Object.keys(dep2).sort(function(a,b){return parseInt(a)-parseInt(b)});var x="تقرير نظرة عامة"+T+ad()+"\n\nبلاغات الرياض"+T+bal.riyadh+"\nبلاغات حائل"+T+bal.hail+"\nبلاغات القصيم"+T+bal.qassim+"\nالإجمالي"+T+(bal.riyadh+bal.hail+bal.qassim)+"\n\nملاحظات تشغيلية:\n"+(notes||"لا توجد")+"\n\nالبند"+T+"العدد\nالموظفين"+T+D.length+"\nالرياض"+T+rc2("الرياض")+"\nحائل"+T+rc2("حائل")+"\nالقصيم"+T+rc2("القصيم")+"\n\nالقادمون\nالساعة"+T+"العدد"+T+"الأسماء\n";for(var i=0;i<aK.length;i++)x+=aK[i]+T+arr[aK[i]].length+T+arr[aK[i]].map(function(e){return e.n}).join(" ، ")+"\n";x+="\nالمنصرفون\nالساعة"+T+"العدد"+T+"الأسماء\n";for(var i=0;i<dK.length;i++)x+=dK[i]+T+dep2[dK[i]].length+T+dep2[dK[i]].map(function(e){return e.n}).join(" ، ")+"\n";return x}
+function gS(){var L=gf();var x="تقرير النوبات"+T+ad()+"\n\nالساعة"+T+"قادمين"+T+"الأسماء"+T+"منصرفين"+T+"الأسماء\n";for(var h=0;h<24;h++){var hs=fm(h);var a=L.filter(function(e){return e.s===hs});var d=L.filter(function(e){return et(e)===hs});if(a.length||d.length)x+=hs+T+a.length+T+a.map(function(e){return e.n}).join(" ، ")+T+d.length+T+d.map(function(e){return e.n}).join(" ، ")+"\n"}return x}
+function gE(){var ev=D.filter(function(e){return e.st!==null});var so=ev.slice().sort(function(a,b){return(b.st+b.w)-(a.st+a.w)});var x="تقرير التقييم"+T+ad()+"\n\n#"+T+"الاسم"+T+"القوة"+T+"الضعف"+T+"الصافي\n";for(var i=0;i<so.length;i++)x+=(i+1)+T+so[i].n+T+so[i].st+T+so[i].w+T+(so[i].st+so[i].w)+"\n";return x}
+
+function showM(t,c){document.getElementById("modalTitle").textContent=t;document.getElementById("modalTxt").value=c;document.getElementById("reportModal").style.display="flex";document.getElementById("modalCopyBtn").textContent="📋 نسخ"}
+function closeM(){document.getElementById("reportModal").style.display="none"}
+function copyTxt(){var ta=document.getElementById("modalTxt");ta.select();ta.setSelectionRange(0,999999);document.execCommand("copy");document.getElementById("modalCopyBtn").textContent="✅ تم!";setTimeout(function(){document.getElementById("modalCopyBtn").textContent="📋 نسخ"},2000)}
+function exC(){var g={overview:gO,shifts:gS,eval:gE,hourly:gO,report:gE};showM("تقرير",g[cT]())}
+function exA(){showM("جميع التقارير",gO()+"\n\n"+gS()+"\n\n"+gE())}
+
+render();
+</script>
+<style>@media print{body>div:first-child{display:none!important}#reportModal{display:none!important}#printArea{position:static!important;background:none!important;padding:0!important}#printContent{box-shadow:none;max-width:100%;padding:20px}#printArea div:last-child button{display:none!important}}</style>
+</body>
+</html>
